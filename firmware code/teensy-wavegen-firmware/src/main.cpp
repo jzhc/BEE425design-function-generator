@@ -1,18 +1,14 @@
-#include <Arduino.h>
+// main.cpp: entry point. setup() initialises each module; loop() runs the
+// non-time-critical work (input events, app state, display).
+//
+// Skeleton only. Build step 1 (DAC ramp) goes here next.
+// AI-assisted: skeleton written by Claude (Anthropic), 2026-12-08.
 
-// put function declarations here:
-int myFunction(int, int);
+#include <Arduino.h>
+#include "config.h"
 
 void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-}
-
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
 }
