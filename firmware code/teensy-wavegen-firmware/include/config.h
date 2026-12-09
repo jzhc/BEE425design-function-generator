@@ -1,3 +1,4 @@
+// config.h: pin map and project-wide constants. Matches the PCB netlist.
 #pragma once
 #include <Arduino.h>
 
