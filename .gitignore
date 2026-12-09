@@ -4,6 +4,8 @@
 *.bak
 *.bck
 *-backups/
+.pio/
+.DS_Store
 fp-info-cache
 
 # Optional: ignore generated Gerber/drill outputs if you only want source files tracked
