@@ -30,7 +30,7 @@ PlatformIO, `board = teensy41`, Arduino framework. Adafruit SSD1306 and Adafruit
 | 16 | encoder switch | INPUT_PULLUP, pressed = LOW |
 | 17 | WAVE button | INPUT_PULLUP, pressed = LOW |
 | 18, 19 | OLED SDA, SCL | `Wire`, address 0x3C, 128x64 |
-| 20 | AUX button | INPUT_PULLUP, pressed = LOW, frequency presets 10 Hz / 1 kHz / 100 kHz |
+| 20 | AUX button | INPUT_PULLUP, pressed = LOW, frequency presets 10 Hz, 100 Hz, 1 kHz, 10 kHz, 100 kHz |
 
 ## Architecture
 - `include/config.h`: pins and constants

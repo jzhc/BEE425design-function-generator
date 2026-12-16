@@ -5,7 +5,7 @@
 //   WAVE button    next waveform (sine -> square -> triangle)
 //   Turn encoder   frequency +/- step size, clamped to 10 Hz .. 100 kHz
 //   Push encoder   next step size (1, 10, 100, 1k, 10k Hz)
-//   AUX button     jump to the next preset: 10 Hz -> 1 kHz -> 100 kHz -> 10 Hz
+//   AUX button     next decade preset: 10, 100, 1k, 10k, 100k Hz, then wraps
 //
 // AI-written: Claude (Anthropic), 2026-12-16.
 #pragma once

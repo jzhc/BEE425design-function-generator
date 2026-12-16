@@ -10,8 +10,8 @@ constexpr uint32_t STEP_SIZES_HZ[] = {1, 10, 100, 1000, 10000};
 constexpr uint8_t STEP_COUNT = sizeof(STEP_SIZES_HZ) / sizeof(STEP_SIZES_HZ[0]);
 
 // AUX jumps to the next preset above the current frequency, wrapping to the
-// first: 10 Hz -> 1 kHz -> 100 kHz -> 10 Hz. Shows the full range quickly.
-constexpr uint32_t PRESETS_HZ[] = {FREQ_MIN_HZ, 1000, FREQ_MAX_HZ};
+// first: one per decade, 10 Hz -> 100 Hz -> ... -> 100 kHz -> 10 Hz.
+constexpr uint32_t PRESETS_HZ[] = {FREQ_MIN_HZ, 100, 1000, 10000, FREQ_MAX_HZ};
 
 AppState state;
 

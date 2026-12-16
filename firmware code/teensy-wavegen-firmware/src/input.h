@@ -12,10 +12,6 @@ struct InputEvents {
     bool encoderPressed = false;
     bool wavePressed = false;
     bool auxPressed = false;
-
-    bool any() const {
-        return encoderDetents != 0 || encoderPressed || wavePressed || auxPressed;
-    }
 };
 
 // Set pin modes and attach the encoder interrupts. Call once from setup().

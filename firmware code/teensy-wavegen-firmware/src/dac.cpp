@@ -68,7 +68,7 @@ void dacInit() {
         }
     }
 
-    dacWrite(0);
+    dacWrite(DAC_MID_CODE);  // 0 V (code 0 would be the positive peak)
 }
 
 void dacWrite(uint8_t code) {

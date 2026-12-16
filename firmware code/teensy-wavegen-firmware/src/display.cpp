@@ -1,7 +1,7 @@
 // display.cpp: the single generator screen. Text size 1 is 6x8 px per
 // character (21 per line); size 2 is 12x16 px (10 per line).
 //
-//   SINE                 <- waveform
+//   SINE            ~    <- waveform name and icon
 //   1000Hz               <- frequency, digit the knob changes is underlined
 //     ^^
 //   Step: 100 Hz
@@ -43,6 +43,52 @@ void printStepSize(uint32_t stepHz) {
     }
 }
 
+// Waveform icon in the top-right corner. "TRIANGLE" (8 chars x 12 px)
+// ends at x = 96, so the icon fits in x = 100..127.
+constexpr int16_t ICON_X = 100;
+constexpr int16_t ICON_Y = 1;
+constexpr int16_t ICON_W = 28;
+constexpr int16_t ICON_H = 14;
+
+// One cycle of the waveform as the BNC shows it, drawn with line segments.
+void drawWaveIcon(Waveform w) {
+    const int16_t left = ICON_X, right = ICON_X + ICON_W - 1;
+    const int16_t top = ICON_Y, bottom = ICON_Y + ICON_H - 1;
+    const int16_t mid = ICON_Y + ICON_H / 2;
+
+    switch (w) {
+        case Waveform::Sine: {
+            int16_t prevY = mid;
+            for (int16_t px = 1; px < ICON_W; px++) {
+                const float phase = 2.0f * PI * px / (ICON_W - 1);
+                const int16_t y = mid - lroundf((ICON_H / 2 - 1) * sinf(phase));
+                oled.drawLine(left + px - 1, prevY, left + px, y, SSD1306_WHITE);
+                prevY = y;
+            }
+            break;
+        }
+        case Waveform::Square: {
+            const int16_t half = ICON_X + ICON_W / 2;
+            oled.drawLine(left, bottom, left, top, SSD1306_WHITE);
+            oled.drawLine(left, top, half, top, SSD1306_WHITE);
+            oled.drawLine(half, top, half, bottom, SSD1306_WHITE);
+            oled.drawLine(half, bottom, right, bottom, SSD1306_WHITE);
+            oled.drawLine(right, bottom, right, top, SSD1306_WHITE);
+            break;
+        }
+        case Waveform::Triangle: {
+            const int16_t peakX = ICON_X + ICON_W / 4;
+            const int16_t troughX = ICON_X + 3 * ICON_W / 4;
+            oled.drawLine(left, mid, peakX, top, SSD1306_WHITE);
+            oled.drawLine(peakX, top, troughX, bottom, SSD1306_WHITE);
+            oled.drawLine(troughX, bottom, right, mid, SSD1306_WHITE);
+            break;
+        }
+        default:
+            break;
+    }
+}
+
 // Column (0 = leftmost) of the frequency digit that the step size changes.
 uint8_t stepDigitColumn(uint32_t stepHz) {
     uint8_t power = 0;
@@ -74,6 +120,7 @@ void displayDraw(const AppState &s) {
     oled.setTextSize(2);
     oled.setCursor(0, 0);
     oled.print(waveformName(s.waveform));
+    drawWaveIcon(s.waveform);
 
     // Frequency, right-aligned in 6 digits, then "Hz".
     char digits[FREQ_DIGITS + 1];
