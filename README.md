@@ -4,8 +4,6 @@ A standalone function generator built on a custom PCB. A Teensy 4.1 uses direct 
 
 Design project for BEE 425, University of Washington Bothell, Fall 2026.
 
-**Team:** Millard and Jacky
-
 ## Specifications
 
 | **Parameter** | **Target** |
