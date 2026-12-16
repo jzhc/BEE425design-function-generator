@@ -561,7 +561,7 @@
       "plot": "gerbers/",
       "pos_files": "",
       "specctra_dsn": "",
-      "step": "425_design.stl",
+      "step": "425_design.step",
       "svg": "",
       "vrml": ""
     },
