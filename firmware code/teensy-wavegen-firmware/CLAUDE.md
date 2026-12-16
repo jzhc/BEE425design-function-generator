@@ -30,13 +30,13 @@ PlatformIO, `board = teensy41`, Arduino framework. Adafruit SSD1306 and Adafruit
 | 16 | encoder switch | INPUT_PULLUP, pressed = LOW |
 | 17 | WAVE button | INPUT_PULLUP, pressed = LOW |
 | 18, 19 | OLED SDA, SCL | `Wire`, address 0x3C, 128x64 |
-| 20 | AUX button | INPUT_PULLUP, pressed = LOW, function not yet decided |
+| 20 | AUX button | INPUT_PULLUP, pressed = LOW, frequency presets 10 Hz / 1 kHz / 100 kHz |
 
 ## Architecture
 - `include/config.h`: pins and constants
 - `src/dac.*`: only code that touches the DAC pins
-- `src/wavetables.*`: 256-entry tables
-- `src/dds.*`: 32-bit phase accumulator, IntervalTimer ISR (about 1 MHz, to be verified)
+- `src/wavetables.*`: 1024-entry tables (WAVETABLE_BITS = 10)
+- `src/dds.*`: 32-bit phase accumulator, IntervalTimer ISR at 1 MHz (budget checked in disassembly; scope check pending)
 - `src/input.*`: encoder and debounced buttons, emits events
 - `src/app.*`: state (waveform, frequency, step), clamping
 - `src/display.*`: redraws only when state changes
