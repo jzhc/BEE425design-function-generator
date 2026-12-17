@@ -4,6 +4,11 @@
 	(generator_version "10.0")
 	(uuid "784ca311-01f8-4f25-9dad-727eaff47bc7")
 	(paper "A4")
+	(title_block
+		(title "BEE 425 Function Generator Design - Jacky/Millard")
+		(date "2026-12-17")
+		(rev "1")
+	)
 	(lib_symbols)
 	(sheet
 		(at 82.55 81.28)
@@ -145,7 +150,7 @@
 	)
 	(sheet
 		(at 109.22 52.07)
-		(size 24.13 24.13)
+		(size 24.13 22.86)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
@@ -171,7 +176,7 @@
 			)
 		)
 		(property "Sheetfile" "Power_supply.kicad_sch"
-			(at 109.22 76.7846 0)
+			(at 109.22 75.5146 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects

@@ -4,6 +4,11 @@
 	(generator_version "10.0")
 	(uuid "69c095b4-f6a2-4ce5-9ffe-e35335e7cccb")
 	(paper "A4")
+	(title_block
+		(title "BEE 425 Function Generator Design - Jacky/Millard")
+		(date "2026-12-17")
+		(rev "1")
+	)
 	(lib_symbols
 		(symbol "425:DEV-16771"
 			(pin_names
