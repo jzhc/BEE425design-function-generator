@@ -1,6 +1,6 @@
 // app.cpp: state changes and clamping. No hardware access here.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 
 #include "app.h"
 

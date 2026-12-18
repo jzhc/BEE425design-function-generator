@@ -2,7 +2,7 @@
 // events for the app. The encoder is read by pin interrupts so no clicks are
 // lost while the OLED redraw blocks loop(); buttons are polled and debounced.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 #pragma once
 #include <Arduino.h>
 

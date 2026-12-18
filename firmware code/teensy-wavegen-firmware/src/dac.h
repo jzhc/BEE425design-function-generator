@@ -1,7 +1,7 @@
 // dac.h: driver for the TLC7524 8-bit parallel DAC. This is the only module
 // that touches the DAC pins (DB0-DB7, /WR, /CS from config.h).
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 #pragma once
 #include <Arduino.h>
 

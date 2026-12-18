@@ -12,7 +12,7 @@
 // rising edge of /WR latches the data. Data is set well before /WR falls, so
 // tsu(D) is met; data next changes about 1 us later, so th(D) is met.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 // Uses the Teensy 4 core's digitalPinToBitMask/portSetRegister/
 // portClearRegister/delayNanoseconds (PJRC Teensyduino core, cores/teensy4).
 

@@ -7,7 +7,7 @@
 //   Push encoder   next step size (1, 10, 100, 1k, 10k Hz)
 //   AUX button     next decade preset: 10, 100, 1k, 10k, 100k Hz, then wraps
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 #pragma once
 #include <Arduino.h>
 #include "input.h"

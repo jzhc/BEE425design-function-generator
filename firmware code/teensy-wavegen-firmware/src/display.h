@@ -3,7 +3,7 @@
 // DDS interrupt keeps running), so main calls displayDraw() only when the
 // state changed.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 // Library: Adafruit SSD1306 and Adafruit GFX (Adafruit Industries, BSD
 // licence), https://github.com/adafruit/Adafruit_SSD1306
 #pragma once

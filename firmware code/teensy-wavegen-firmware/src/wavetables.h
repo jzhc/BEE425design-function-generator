@@ -6,7 +6,7 @@
 // tables are stored inverted: the BNC waveform starts at 0 V going positive,
 // like the textbook shapes.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 #pragma once
 #include <Arduino.h>
 

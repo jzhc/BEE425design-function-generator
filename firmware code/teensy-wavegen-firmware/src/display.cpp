@@ -7,7 +7,7 @@
 //   Step: 100 Hz
 //   PUSH:step AUX:preset
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 // Library: Adafruit SSD1306 and Adafruit GFX (Adafruit Industries, BSD
 // licence), https://github.com/adafruit/Adafruit_SSD1306
 

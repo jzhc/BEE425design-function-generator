@@ -7,7 +7,7 @@
 // At 1 MHz the frequency resolution is 1e6 / 2^32 = 0.00023 Hz, so every
 // whole-Hz setting is exact to well under 0.01 %.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 #pragma once
 #include <Arduino.h>
 #include "wavetables.h"

@@ -3,7 +3,7 @@
 // them to the DDS engine, and redraws the OLED only when something changed.
 // The waveform itself is produced entirely by the DDS timer interrupt.
 //
-// AI-written: Claude (Anthropic), 2026-12-08 (skeleton), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 
 #include <Arduino.h>
 #include "config.h"

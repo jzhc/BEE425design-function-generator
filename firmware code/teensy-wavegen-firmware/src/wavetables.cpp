@@ -5,7 +5,7 @@
 // (0 = most negative, 255 = most positive), then stores 255 - level because
 // the analog chain inverts.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 
 #include "wavetables.h"
 #include <math.h>

@@ -10,7 +10,7 @@
 // Buttons: polled. A new level counts only after it has been stable for
 // BUTTON_DEBOUNCE_MS; a press event fires on the stable HIGH -> LOW change.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 
 #include "input.h"
 #include "config.h"

@@ -5,7 +5,7 @@
 // Both are 32-bit, written by loop() with one store and read by the ISR with
 // one load, which is atomic on the Cortex-M7, so no locking is needed.
 //
-// AI-written: Claude (Anthropic), 2026-12-16.
+// AI-assisted coding: Claude Opus (Anthropic), 2026.
 // Uses IntervalTimer from the PJRC Teensyduino core (cores/teensy4).
 
 #include "dds.h"

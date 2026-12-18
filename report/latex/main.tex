@@ -1,0 +1,780 @@
+% B EE 425 Function Generator Design Project: final report
+% Compile with pdfLaTeX (Overleaf default). Upload this whole folder.
+% Written for a black-and-white printout: all colors are shades of gray.
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[left=1in,right=1in,top=0.9in,bottom=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{adjustbox}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.2}
+\raggedbottom
+\captionsetup{font=small,skip=6pt}
+% Table titles start at the left edge of the table.
+\captionsetup[table]{justification=raggedright,singlelinecheck=false}
+
+% ---- Page flow -----------------------------------------------------------
+% Main sections start on a new page (\clearpage before each \section*). A
+% subsection moves to the next page if fewer than 9 lines are left for it.
+\titlespacing*{\section}{0pt}{0pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt}{4pt}
+\newcommand{\subsec}[1]{\needspace{9\baselineskip}\subsection*{#1}}
+% Smaller heading for the test steps.
+\titleformat*{\subsubsection}{\normalsize\bfseries}
+\titlespacing*{\subsubsection}{0pt}{8pt plus 2pt}{0pt}
+\newcommand{\teststep}[1]{\needspace{5\baselineskip}\subsubsection*{#1}}
+
+
+
+% ---- Code listings (gray background, readable in black and white) --------
+\lstset{
+  language=C++,
+  basicstyle=\ttfamily\fontsize{8}{9.6}\selectfont,
+  keywordstyle=\bfseries,
+  commentstyle=\itshape\color{black!65},
+  stringstyle=\color{black!80},
+  backgroundcolor=\color{black!8},
+  frame=single, rulecolor=\color{black!35}, framesep=4pt,
+  numbers=left, numberstyle=\tiny\color{black!55}, numbersep=8pt,
+  xleftmargin=2em, framexleftmargin=1.6em, xrightmargin=4pt,
+  breaklines=true, columns=fullflexible, keepspaces=true,
+  showstringspaces=false, tabsize=4,
+  captionpos=b, aboveskip=10pt
+}
+
+% One appendix page of listings. The group is kept whole, and shrunk slightly
+% if it is taller than the space available. #1 = maximum height.
+\newcommand{\codepage}[2][0.99\textheight]{%
+  \noindent\adjustbox{max totalheight=#1,center}{%
+    \begin{minipage}[b]{\linewidth}%
+      \lstset{basicstyle=\ttfamily\fontsize{7.3}{8.5}\selectfont,
+              aboveskip=4pt, belowskip=2pt, captionpos=t, abovecaptionskip=2pt,
+              belowcaptionskip=3pt,
+              xleftmargin=2.6em, framexleftmargin=2.2em}%
+      #2%
+    \end{minipage}}}
+% A file, or lines #3 to #4 of it. #1 = file name, #2 = caption.
+\newcommand{\codefile}[2]{\lstinputlisting[caption={#2}]{code/#1}}
+\newcommand{\codepart}[4]{%
+  \lstinputlisting[caption={#2},firstline=#3,lastline=#4,firstnumber=#3]{code/#1}}
+
+% A cropped page of a KiCad PDF plot. #1 = page, #2 = trim (left bottom right
+% top, in points), #3 = width. Adjust the trim if a crop cuts off a label.
+\newcommand{\plotpage}[3]{%
+  \includegraphics[page=#1,trim=#2,clip,width=#3]{schematic.pdf}}
+
+\begin{document}
+
+% ==========================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{5.6cm}
+  {\Huge\bfseries Microcontroller-Based\\[0.3em] Function Generator\par}
+  \vspace{1cm}
+  {\Large B EE 425 Design Project Report\par}
+  \vspace{2cm}
+  {\large Jacky Zhang \quad and \quad Millard Nguyen\par}
+  \vspace{0.5cm}
+  {\large University of Washington Bothell\par}
+  {\large Autumn 2026\par}
+  \vfill
+  {\large December 18, 2026\par}
+\end{titlepage}
+
+% ==========================================================================
+\section*{Introduction}
+
+We designed, built and tested a standalone function generator on a custom
+PCB. Instead of using a dedicated function-generator IC, the waveforms are
+produced in software: a Teensy 4.1 microcontroller uses direct digital
+synthesis to send a stream of 8-bit samples to a TLC7524 DAC. An analog stage built from TL072
+op-amps converts the DAC output to a voltage, centers it on 0\,V, and applies
+an adjustable amplitude and DC offset before the signal reaches a BNC output
+connector. We chose this approach because our computer-engineering
+background let us put much of the design effort into the firmware.
+
+The project covered the full design cycle: drawing the schematic and laying
+out the PCB in KiCad \cite{kicad}, ordering the board and parts, soldering and
+bring-up, writing and debugging the firmware, and testing the finished unit
+against our specifications. Figure~\ref{fig:block} shows the signal path
+and the power distribution.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[height=5.6in]{block_diagram.png}
+  \caption{System block diagram.}
+  \label{fig:block}
+\end{figure}
+
+% ==========================================================================
+\clearpage
+\section*{Specification Sheet}
+
+Table~\ref{tab:spec} lists the course requirements and our design value for
+each. Table~\ref{tab:design} summarizes the main design choices, and
+Figure~\ref{fig:case} shows the enclosure.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Requirements and design values.}
+  \label{tab:spec}
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm} >{\raggedright}p{4.2cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Parameter} & \textbf{Requirement} & \textbf{Design value} \\
+    \midrule
+    Waveforms        & Sine, triangle, square & Sine, triangle, square \\
+    Frequency range  & 10\,Hz to 100\,kHz     & 10\,Hz to 100\,kHz, adjustable in 1\,Hz steps \\
+    Output amplitude & $-5$\,V to $+5$\,V     & Adjustable from 0 to $\pm4.95$\,V (calculated) \\
+    DC offset        & Optional               & Adjustable, about $\pm3.3$\,V (calculated) \\
+    Display          & Required               & 128$\times$64 OLED showing waveform, frequency and step size \\
+    Power input      & Battery or wall adapter & 12\,V DC wall adapter \\
+    Operation        & Standalone             & No computer required \\
+    PCB size         & --                     & 100$\times$100\,mm, two layers \\
+    Enclosure        & Optional               & 3D-printed case, 108$\times$105\,mm footprint \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Design summary.}
+  \label{tab:design}
+  \renewcommand{\arraystretch}{1.08}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.8cm} >{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Item} & \textbf{Choice} \\
+    \midrule
+    Microcontroller        & Teensy 4.1 (600\,MHz ARM Cortex-M7) \cite{teensy41} \\
+    DAC                    & TLC7524CN, 8-bit parallel (256 levels) \cite{tlc7524} \\
+    DAC reference          & 3.3\,V \\
+    Sample rate            & 1\,MHz \\
+    Op-amps                & TL072, dual JFET-input \cite{tl072} \\
+    Display                & 0.96-inch 128$\times$64 SSD1306 OLED (I$^2$C) \\
+    Frequency control      & Rotary encoder; push to change step size \\
+    Waveform selection     & Pushbutton \\
+    Frequency presets      & Pushbutton (10\,Hz, 100\,Hz, 1\,kHz, 10\,kHz, 100\,kHz) \\
+    Amplitude, DC offset   & 10\,k$\Omega$ potentiometers \\
+    Output connector       & BNC \\
+    Power rails            & +12\,V input, +5\,V (L7805), $-12$\,V (LT1054), +3.3\,V (Teensy) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.55\linewidth}
+    \centering
+    \includegraphics[height=1.9in]{enclosure_angled.png}
+    \caption{Assembled case.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.40\linewidth}
+    \centering
+    \includegraphics[height=1.9in]{enclosure_top.png}
+    \caption{Top view of the lid openings.}
+  \end{subfigure}
+  \caption{CAD model of the 3D-printed enclosure.}
+  \label{fig:case}
+\end{figure}
+
+% ==========================================================================
+\clearpage
+\section*{Theory of Operation: Hardware}
+
+The hardware supplies power, converts the 8-bit samples from the
+microcontroller to an analog voltage, and scales and shifts that voltage
+before it reaches the output. The full schematic is in the
+\emph{Schematic Diagram} section.
+
+\subsec{Power Supply}
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Supply rails.}
+  \label{tab:rails}
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}l l@{}}
+    \toprule
+    \textbf{Rail} & \textbf{Source} & \textbf{Loads} \\
+    \midrule
+    +12\,V   & Wall adapter & Op-amp positive supply, DC-offset divider \\
+    +5\,V    & L7805 linear regulator \cite{l7805} & Teensy 4.1 (VIN), DAC (V$_{DD}$) \\
+    +3.3\,V  & Teensy 4.1 on-board regulator & OLED, encoder, DAC reference, centering stage \\
+    $-12$\,V & LT1054 charge-pump inverter \cite{lt1054} & Op-amp negative supply, DC-offset divider \\
+    \bottomrule
+  \end{tabular*}
+\end{table}
+
+The op-amps need a negative rail to produce the negative half of each
+waveform. Because the input is a single 12\,V adapter, the LT1054
+switched-capacitor inverter generates $-12$\,V from it using a flying
+capacitor (C6) and an output capacitor (C7). Capacitor choices are
+explained under \emph{Supporting Components}.
+
+\subsec{DAC and Current-to-Voltage Conversion}
+
+The Teensy writes each sample to the TLC7524 over an 8-bit parallel bus. The
+DAC is a current-output device: it produces a current proportional to the
+input code $D$ (0--255). Op-amp U1A converts this current to a voltage using
+the DAC's internal feedback resistor (R$_{FB}$) \cite{tlc7524}:
+\begin{equation}
+  V_{DAC} = -V_{REF}\,\frac{D}{256}, \qquad V_{REF} = 3.3\,\text{V},
+\end{equation}
+so $V_{DAC}$ ranges from 0\,V to about $-3.29$\,V.
+
+\subsec{Signal Centering}
+
+Op-amp U1B is an inverting summing amplifier that inverts $V_{DAC}$ and
+shifts it so it is centered on 0\,V. With $R_1 = R_3 = 10$\,k$\Omega$ and
+$R_2 = 20$\,k$\Omega$ (R2a and R2b, two 10\,k$\Omega$ resistors in series):
+\begin{equation}
+  V_{CTR} = -\frac{R_3}{R_1}V_{DAC} - \frac{R_3}{R_2}V_{REF}
+          = 3.3\,\text{V}\cdot\frac{D}{256} - 1.65\,\text{V}.
+\end{equation}
+The result swings about $\pm1.65$\,V. Centering happens before the amplitude
+control, so turning the amplitude down shrinks the waveform around 0\,V
+instead of moving it vertically.
+
+\subsec{Amplitude Control}
+
+Potentiometer RV1 divides $V_{CTR}$ by a factor $k$ between 0 and 1, and U2A,
+wired as a voltage follower, buffers the wiper so the next stage does not load
+the potentiometer:
+\begin{equation}
+  V_{AMP} = k\,V_{CTR}, \qquad 0 \le k \le 1.
+\end{equation}
+Because the attenuation is done in the analog domain after the DAC, the
+waveform keeps the full 8-bit resolution at every amplitude setting.
+
+\subsec{Output Gain and DC Offset}
+
+U2B is an inverting summing amplifier that applies gain to the signal and adds
+the offset voltage $V_{OFS}$ from potentiometer RV2. With
+$R_4 = 10$\,k$\Omega$ and $R_5 = R_6 = 30$\,k$\Omega$:
+\begin{equation}
+  V_{OUT} = -\frac{R_5}{R_4}V_{AMP} - \frac{R_5}{R_6}V_{OFS} = -3\,V_{AMP} - V_{OFS}.
+\end{equation}
+At full amplitude this gives a calculated swing of $3 \times 1.65 = \pm4.95$\,V
+(9.9\,V$_{pp}$). RV2 sits in a divider with R7 and R8 (10\,k$\Omega$ each)
+between $+12$\,V and $-12$\,V. Its wiper would span $\pm4$\,V unloaded, but R6
+loads the divider, so the output offset spans about $\pm3.3$\,V. The 100\,$\Omega$ resistor R9 isolates the op-amp output
+from the capacitance of the BNC cable, which keeps the op-amp stable.
+
+The whole chain inverts the signal, so DAC code 0 produces the most positive
+output. The firmware stores its wavetables pre-inverted to compensate.
+
+\subsec{Performance Limits}
+
+A 100\,kHz sine wave with a 5\,V peak requires an op-amp slew rate of
+\begin{equation}
+  SR = 2\pi f V_p = 2\pi(100\,\text{kHz})(5\,\text{V}) \approx 3.1\,\text{V}/\mu\text{s}.
+\end{equation}
+The TL072's typical slew rate of 13\,V/$\mu$s \cite{tl072} exceeds this. The
+TLC7524 settles in about 100\,ns \cite{tlc7524}, well within the 1\,$\mu$s
+sample period. The practical limit at high frequency is therefore the number
+of samples per cycle, not the analog parts.
+
+\subsec{Supporting Components}
+
+\textbf{Bypass capacitors.} The Teensy and DAC switch at 1\,MHz and draw
+current in short spikes. A 0.1\,$\mu$F capacitor at each supply pin of the DAC
+and op-amps, and at the regulator and inverter, supplies these spikes locally
+so they do not travel along the rails and appear as noise on the output. A
+10\,$\mu$F capacitor on the +12\,V, +5\,V and $-12$\,V rails covers slower
+changes in load.
+
+\textbf{Compensation capacitors.} C13 and C14 (10\,pF) sit across the feedback
+paths of U1A and U2B to limit ringing on fast edges. We were not sure they were
+required, so the schematic marks them as ``do not populate'' (DNP), but we
+fitted both in the final build. With $R_5$, C14 rolls off at about 530\,kHz,
+well above the 100\,kHz maximum output.
+
+\textbf{Pull-up resistors.} The buttons and encoder connect their pins to
+ground when active, so each input needs a pull-up to read high when open. We
+used the Teensy's internal pull-ups instead of adding resistors to the PCB.
+
+% ==========================================================================
+\clearpage
+\section*{Theory of Operation: Software}
+
+The firmware runs on the Teensy 4.1's 600\,MHz ARM Cortex-M7. It produces one
+8-bit sample every microsecond to build the sine, square and triangle
+waveforms, reads the encoder and buttons, and drives the OLED display. It is
+split into modules: the DAC driver, the wavetables, waveform
+generation, input handling, application state and the display. Key excerpts are shown below and
+the complete source is in the appendix.
+
+\subsec{Direct Digital Synthesis}
+
+One cycle of each waveform is stored in a 1024-entry wavetable. A 32-bit
+counter called the \emph{phase accumulator} records the current position in
+the table. Each time a sample is needed, a fixed number called the
+\emph{tuning word} $M$ is added to the accumulator, and its top 10 bits select
+the table entry \cite{mt085}. A larger tuning word steps through the table
+faster, giving a higher output frequency:
+\begin{equation}
+  M = \frac{f_{out}\cdot 2^{32}}{f_s}, \qquad
+  \Delta f = \frac{f_s}{2^{32}} = \frac{1\,\text{MHz}}{2^{32}} \approx 0.00023\,\text{Hz}.
+\end{equation}
+The frequency resolution $\Delta f$ is far finer than the 1\,Hz step of the
+user interface, so every whole-hertz setting is produced accurately. Changing
+the frequency only changes $M$, not the accumulator, so the output changes
+frequency without a jump or glitch in the waveform.
+
+\subsec{Wavetables}
+
+The three tables are calculated once at startup. Each entry is stored as
+$255 - \text{level}$, which cancels the inversion in the analog chain so the
+waveform at the BNC has the correct orientation.
+
+\begin{lstlisting}[caption={Wavetable generation (excerpt of \texttt{wavetables.cpp}).}]
+uint8_t toDacCode(uint8_t level) { return LEVEL_MAX - level; }
+
+uint8_t sineLevel(uint16_t i) {
+    const float phase = 2.0f * PI * i / N;
+    return static_cast<uint8_t>(lroundf(127.5f + 127.5f * sinf(phase)));
+}
+
+void wavetablesInit() {
+    for (uint16_t i = 0; i < N; i++) {
+        sineTable[i] = toDacCode(sineLevel(i));
+        squareTable[i] = toDacCode(squareLevel(i));
+        triangleTable[i] = toDacCode(triangleLevel(i));
+    }
+}
+\end{lstlisting}
+
+\needspace{18\baselineskip}
+\subsec{Sample-Timer Interrupt}
+
+To space the samples evenly, a hardware timer (the Teensy's
+\texttt{IntervalTimer} \cite{teensycore}) triggers an interrupt at 1\,MHz.
+Each interrupt adds the tuning word, looks up the table entry and writes it to
+the DAC. The interrupt runs at the highest priority so that updating the
+display or reading the controls can never delay a sample. It uses only integer
+additions and a table lookup, with no floating point or I/O beyond the DAC
+write, so it stays short.
+
+\begin{lstlisting}[caption={Tuning word and sample interrupt (excerpt of \texttt{dds.cpp}).}]
+uint32_t tuningWordFor(uint32_t freqHz) {
+    const uint64_t scaled = static_cast<uint64_t>(freqHz) << 32;
+    return static_cast<uint32_t>((scaled + DDS_SAMPLE_RATE_HZ / 2) / DDS_SAMPLE_RATE_HZ);
+}
+
+void sampleIsr() {
+    phase += tuningWord;
+    dacWrite(activeTable[phase >> PHASE_TO_INDEX_SHIFT]);
+}
+\end{lstlisting}
+
+The number of samples per output cycle is $f_s / f_{out}$: 100{,}000 at 10\,Hz
+but only 10 at 100\,kHz. Low frequencies are therefore very smooth, while the
+highest frequencies show visible steps on an oscilloscope.
+
+\subsec{DAC Driver}
+
+The eight DAC data pins are spread across two GPIO ports of the
+microcontroller, so a byte cannot be written with a single register store. At
+startup the driver builds a lookup table that maps each of the 256 codes to the
+pin mask for each port. A write is then one lookup and one set/clear store per
+port, followed by a 50\,ns pulse on the DAC's $\overline{WR}$ pin, which meets
+the TLC7524's 40\,ns minimum write-pulse width \cite{tlc7524}.
+
+\subsec{User Interface}
+
+\begin{itemize}
+  \item \textbf{Rotary encoder:} turning it changes the frequency by the
+        current step size, limited to 10\,Hz--100\,kHz. Pressing it cycles the
+        step size through 1, 10, 100, 1\,k and 10\,kHz. The encoder is decoded
+        in an interrupt with a quadrature state table, which also rejects
+        contact bounce.
+  \item \textbf{Waveform button:} cycles sine, square, triangle.
+  \item \textbf{Preset button:} jumps to the next decade preset (10\,Hz,
+        100\,Hz, 1\,kHz, 10\,kHz, 100\,kHz).
+  \item \textbf{Debouncing:} a button press only counts after the input has
+        been stable for 20\,ms.
+  \item \textbf{OLED display:} shows the waveform name and icon, the output
+        frequency, and an underline under the digit the encoder is changing.
+        It is drawn with the Adafruit SSD1306 and GFX libraries
+        \cite{adassd1306,adagfx} and redrawn only when something changes.
+\end{itemize}
+
+% ==========================================================================
+\clearpage
+\section*{Parts List}
+
+\begin{table}[H]
+  \centering
+  \small
+  \captionsetup{width=0.8\linewidth}
+  \caption{Parts list and project cost.}
+  \label{tab:parts}
+  \begin{tabularx}{0.8\linewidth}{@{}X c r@{}}
+    \toprule
+    \textbf{Part / description} & \textbf{Qty} & \textbf{Total cost} \\
+    \midrule
+    Teensy 4.1                          & 1  & \$31.50 \\
+    8-bit DAC IC (TLC7524CN)            & 1  & \$7.35 \\
+    Op-amp (TL072IP)                    & 2  & \$2.00 \\
+    Tactile buttons                     & 10 & \$2.99 \\
+    DC power jack (PJ-102A)             & 1  & \$0.75 \\
+    BNC connector                       & 1  & \$2.22 \\
+    10\,k$\Omega$ potentiometer         & 2  & \$3.56 \\
+    8-pin IC socket                     & 3  & \$0.81 \\
+    16-pin IC socket                    & 1  & \$1.57 \\
+    24-pin header                       & 2  & \$2.50 \\
+    24-pin female header                & 2  & \$1.52 \\
+    5\,V linear regulator (L7805)       & 1  & \$1.28 \\
+    Charge pump (LT1054IP)              & 1  & \$5.17 \\
+    0.96-inch OLED display (pack of 3)  & 1  & \$11.02 \\
+    PCB (5 boards) and delivery         & -- & \$37.71 \\
+    Tariff                              & -- & \$2.59 \\
+    Shipping                            & -- & \$4.99 \\
+    Tax                                 & -- & \$7.29 \\
+    \midrule
+    \textbf{Total}                      &    & \textbf{\$126.82} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Some materials were not purchased for this project and are not included in
+the total:
+\begin{itemize}
+  \item \textbf{Resistors and capacitors:} taken from the lab stock.
+  \item \textbf{Rotary encoder:} pre-owned.
+  \item \textbf{3D-printer filament for the enclosure:} pre-owned. We estimate
+        the filament used, including failed prints and design iterations,
+        cost less than \$4.
+\end{itemize}
+
+% ==========================================================================
+\clearpage
+\section*{Schematic Diagram}
+
+The schematic was drawn in KiCad \cite{kicad} as a hierarchical design with
+five sheets: microcontroller, DAC, amplifier, power supply and user interface.
+C13 and C14 are crossed out as DNP in Figure~\ref{fig:sch_amp}, but both were
+fitted in the final build.
+
+\begin{figure}[H]
+  \centering
+  \plotpage{2}{130 142 440 71}{3.75in}
+  \caption{Microcontroller (Teensy 4.1) connections.}
+  \label{fig:sch_mcu}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[b]{0.55\linewidth}
+    \centering
+    \plotpage{3}{220 327 227 159}{\linewidth}
+    \caption{DAC (TLC7524CN).}
+    \label{fig:sch_dac}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.42\linewidth}
+    \centering
+    \plotpage{6}{266 282 278 191}{\linewidth}
+    \caption{Display, encoder and buttons.}
+    \label{fig:sch_ui}
+  \end{minipage}
+\end{figure}
+
+\clearpage
+\begin{figure}[H]
+  \centering
+  \plotpage{4}{36 233 120 49}{\linewidth}
+  \caption{Analog output stage: current-to-voltage converter (U1A), centering
+           (U1B), amplitude buffer (U2A), and output gain and DC-offset summer
+           (U2B).}
+  \label{fig:sch_amp}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \plotpage{5}{194 295 266 84}{\linewidth}
+  \caption{Power supply: 12\,V input, L7805 (+5\,V) and LT1054 ($-12$\,V).}
+  \label{fig:sch_power}
+\end{figure}
+
+% ==========================================================================
+\clearpage
+\section*{PCB Layout and Assembly}
+
+The two-layer PCB is 100$\times$100\,mm. The top layer carries most of the
+signal traces, and both layers have a ground fill. The board has four M3
+mounting holes and labeled test points on every supply rail and ground.
+Figure~\ref{fig:boards} shows the board before and after assembly.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[trim=214 206 336 99,clip,width=0.9\linewidth]{pcb_front.pdf}
+    \caption{Top layer.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[trim=214 206 336 99,clip,width=0.9\linewidth]{pcb_back.pdf}
+    \caption{Bottom layer.}
+  \end{subfigure}
+  \caption{PCB layout.}
+  \label{fig:pcb}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.9\linewidth]{pcb_bare.jpg}
+    \caption{Bare board as received.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.9\linewidth]{pcb_soldered.jpg}
+    \caption{Assembled and running.}
+  \end{subfigure}
+  \caption{The PCB before and after assembly.}
+  \label{fig:boards}
+\end{figure}
+
+% ==========================================================================
+\clearpage
+\section*{Test Plan}
+
+The board was tested in steps as it was built, with each group of parts checked
+before the next was added. This way a fault could be traced to the most recent
+step, and the power supply was proven before the microcontroller was connected
+to it.
+
+\teststep{Bare board}
+\begin{itemize}
+  \item Compared the through-holes and silkscreen with the KiCad layout and the
+        parts.
+  \item Checked the continuity of the power rails and ground with a multimeter,
+        and checked that no rail was shorted to ground.
+\end{itemize}
+
+\teststep{Resistors and power components}
+\begin{itemize}
+  \item Checked the solder joints for continuity, and used an ohmmeter to confirm
+        there was no short between the rails and ground.
+  \item Applied 12\,V and checked the power rails, including the +5\,V rail that
+        powers the microcontroller, before the microcontroller was soldered.
+\end{itemize}
+
+\teststep{Complete board}
+\begin{itemize}
+  \item Inspected the board for solder bridges, missed joints and poorly seated
+        parts, and checked the orientation of the ICs in their sockets.
+  \item Applied power and checked for unusual heat or odor. There was none.
+  \item Checked the microcontroller's pins, and measured 5\,V at every +5\,V
+        connection.
+  \item Checked the power connections of the DAC and op-amps.
+\end{itemize}
+
+\teststep{Output}
+\begin{itemize}
+  \item Checked the DC offset and waveform amplitude with a digital multimeter
+        before connecting an oscilloscope.
+  \item Viewed all three waveforms on an oscilloscope at multiple frequencies
+        across the 10\,Hz to 100\,kHz range.
+\end{itemize}
+
+\clearpage
+\section*{Measurements}
+
+Figure~\ref{fig:scope} shows each waveform at 10\,kHz with the amplitude at
+maximum. They swing about $\pm5.1$ to $\pm5.2$\,V (10.2--10.4\,V$_{pp}$), which
+meets the $-5$\,V to $+5$\,V requirement. The DC offset adjusts from about
+$+3.2$\,V to $-3.4$\,V, close to the calculated $\pm3.3$\,V.
+Figure~\ref{fig:scope}(d) shows the sine wave shifted upward by this control.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{scope_sine.jpg}
+    \caption{Sine, 10\,kHz.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{scope_square.jpg}
+    \caption{Square, 10\,kHz.}
+  \end{subfigure}
+
+  \vspace{0.5em}
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{scope_triangle.jpg}
+    \caption{Triangle, 10\,kHz.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\linewidth}
+    \centering
+    \includegraphics[width=0.92\linewidth]{scope_offset.jpg}
+    \caption{Sine, 10\,kHz, with positive DC offset.}
+  \end{subfigure}
+  \caption{Output waveforms on the oscilloscope (2\,V/div, 40\,$\mu$s/div).}
+  \label{fig:scope}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{High frequencies:} the output was visible up to the required
+        100\,kHz, but above about 30\,kHz the waveforms became uneven and
+        visibly stepped. This follows from the fixed 1\,MHz sample rate: a cycle
+        has about 33 samples at 30\,kHz and only 10 at 100\,kHz.
+  \item \textbf{Low frequencies:} the oscilloscope's autoset did not find the
+        signal below about 50\,Hz. Starting from a 50\,Hz autoset and tuning
+        down, we could see the output down to 20\,Hz.
+  \item \textbf{10\,Hz setting:} we could not see a waveform at 10\,Hz, so the
+        lowest required frequency is not confirmed. The firmware generates it the
+        same way as every other frequency, and we did not determine whether the
+        cause was the generator or the oscilloscope setup.
+\end{itemize}
+
+% ==========================================================================
+\clearpage
+\section*{Conclusion}
+
+The function generator works as a standalone instrument. It produces sine,
+square and triangle waves with an output of $-5$\,V to $+5$\,V, an adjustable
+DC offset, and a frequency range we displayed from 20\,Hz to 100\,kHz. It is
+controlled entirely from the encoder, buttons and display without a computer,
+and the power-up tests found no faults on the assembled board. The 3D-printed
+enclosure was revised after the first print to give better access to the BNC
+connector.
+
+The main limitations are the waveform quality above about 30\,kHz, the 10\,Hz
+setting that we could not confirm on the oscilloscope, and the placement of the
+BNC connector. If we revised the design, we would make these changes:
+
+\begin{itemize}
+  \item \textbf{Move the BNC connector.} It sits very close to the amplitude
+        potentiometer (RV1), and the two share one opening in the enclosure
+        (Figure~\ref{fig:case}(b)). An attached cable gets in the way of the knob
+        and is awkward to connect. Moving the connector to a clear board edge,
+        away from the controls, would make both easier to reach.
+  \item \textbf{Add a low-pass filter after the DAC.} The DAC holds each sample
+        until the next one, which produces the steps seen at high frequencies. A
+        filter with a cutoff above 100\,kHz would smooth them, mainly improving
+        the sine wave. The cutoff would be a compromise, because too low a value
+        would also round the edges of the square wave.
+  \item \textbf{Raise the sample rate.} At 100\,kHz there are only 10 samples per
+        cycle, too few to draw a smooth waveform. The timer interrupt we used
+        is limited to about 1.3\,MHz, so a large increase would need direct
+        memory access (DMA) to send the samples without an interrupt for each
+        one, and a faster DAC.
+  \item \textbf{Test low frequencies with a manual oscilloscope setup.} Autoset is
+        unreliable for slow signals. Setting a slow timebase and DC coupling by
+        hand would show whether the missing 10\,Hz waveform came from the
+        generator or from the oscilloscope settings.
+\end{itemize}
+
+% ==========================================================================
+{\footnotesize\raggedright
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+
+\bibitem{claude} Anthropic, \emph{Claude}, AI assistant.
+  \url{https://claude.ai}
+
+\bibitem{tlc7524} Texas Instruments, \emph{TLC7524C, TLC7524E, TLC7524I 8-Bit
+  Multiplying Digital-to-Analog Converters}, datasheet SLAS061D.
+  \url{https://www.ti.com/lit/ds/symlink/tlc7524.pdf}
+
+\bibitem{tl072} Texas Instruments, \emph{TL07xx Low-Noise FET-Input
+  Operational Amplifiers}, datasheet.
+  \url{https://www.ti.com/lit/ds/symlink/tl072.pdf}
+
+\bibitem{lt1054} Analog Devices (Linear Technology), \emph{LT1054 Switched-Capacitor
+  Voltage Converter with Regulator}, datasheet.
+  \url{https://www.analog.com/media/en/technical-documentation/data-sheets/lt1054.pdf}
+
+\bibitem{l7805} STMicroelectronics, \emph{L78 Positive Voltage Regulator ICs},
+  datasheet. \url{https://www.st.com/resource/en/datasheet/l78.pdf}
+
+\bibitem{teensy41} PJRC, \emph{Teensy 4.1 Development Board}.
+  \url{https://www.pjrc.com/store/teensy41.html}
+
+\bibitem{teensycore} P.~Stoffregen, \emph{Teensyduino core library}
+  (IntervalTimer and Teensy~4 GPIO functions).
+  \url{https://github.com/PaulStoffregen/cores}
+
+\bibitem{adassd1306} Adafruit Industries, \emph{Adafruit SSD1306 library}.
+  \url{https://github.com/adafruit/Adafruit_SSD1306}
+
+\bibitem{adagfx} Adafruit Industries, \emph{Adafruit GFX graphics library}.
+  \url{https://github.com/adafruit/Adafruit-GFX-Library}
+
+\bibitem{mt085} Analog Devices, \emph{MT-085: Fundamentals of Direct Digital
+  Synthesis (DDS)}, tutorial.
+  \url{https://www.analog.com/media/en/training-seminars/tutorials/MT-085.pdf}
+
+\bibitem{kicad} KiCad EDA, \emph{KiCad}, schematic capture and PCB layout
+  software. \url{https://www.kicad.org}
+
+\end{thebibliography}}
+
+% ==========================================================================
+\newgeometry{left=1in,right=1in,top=0.7in,bottom=0.8in}
+\section*{Appendix: Firmware Source Code}
+
+The firmware is a PlatformIO project for the Teensy 4.1 using the Arduino
+framework \cite{claude,teensycore,adassd1306,adagfx}. Each header file is
+followed by its source file.
+
+\codepage[0.87\textheight]{%
+  \codefile{config.h}{\texttt{config.h}: pin map and constants.}
+  \codefile{dac.h}{\texttt{dac.h}}}
+\clearpage
+\codepage{%
+  \codefile{dac.cpp}{\texttt{dac.cpp}: TLC7524 driver.}}
+\clearpage
+\codepage{%
+  \codefile{main.cpp}{\texttt{main.cpp}: entry point.}
+  \codefile{wavetables.h}{\texttt{wavetables.h}}}
+\clearpage
+\codepage{%
+  \codefile{wavetables.cpp}{\texttt{wavetables.cpp}: waveform tables.}}
+\clearpage
+\codepage{%
+  \codefile{dds.h}{\texttt{dds.h}}
+  \codefile{dds.cpp}{\texttt{dds.cpp}: DDS engine and sample interrupt.}}
+\clearpage
+\codepage{%
+  \codefile{input.h}{\texttt{input.h}}
+  \codepart{input.cpp}{\texttt{input.cpp}, part 1: rotary encoder.}{1}{54}}
+\clearpage
+\codepage{%
+  \codepart{input.cpp}{\texttt{input.cpp}, part 2: buttons and polling.}{55}{110}
+  \codefile{display.h}{\texttt{display.h}}}
+\clearpage
+\codepage{%
+  \codepart{display.cpp}{\texttt{display.cpp}, part 1: waveform icon.}{1}{91}}
+\clearpage
+\codepage{%
+  \codepart{display.cpp}{\texttt{display.cpp}, part 2: screen drawing.}{92}{147}
+  \codefile{app.h}{\texttt{app.h}}}
+\clearpage
+\codepage{%
+  \codefile{app.cpp}{\texttt{app.cpp}: application state.}}
+
+\end{document}
